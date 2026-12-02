@@ -9,6 +9,7 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from flask_wtf.csrf import CSRFProtect
 
 from util.share_image import clean_for_share, render_share_image
+from util.share_storage import SHARE_IMAGE_BUCKET, fetch_png, share_image_key, store_png
 from uuid import UUID
 
 ENV_FILE = find_dotenv()
@@ -985,7 +986,15 @@ def share_image(newsletter_id):
         html = DbNewsletterRepository(conn).fetch_newsletter_preview(account_id=UUID(SHARE_ACCOUNT_ID))
     if html is None:
         abort(404)
-    png = render_share_image(clean_for_share(html))
+    cleaned = clean_for_share(html)
+    if not SHARE_IMAGE_BUCKET:
+        png = render_share_image(cleaned)
+        return Response(png, mimetype="image/png")
+    key = share_image_key(cleaned)
+    png = fetch_png(key)
+    if png is None:
+        png = render_share_image(cleaned)
+        store_png(key, png)
     return Response(png, mimetype="image/png")
 
 if __name__ == "__main__":

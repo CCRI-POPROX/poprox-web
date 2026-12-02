@@ -1,5 +1,3 @@
-from functools import lru_cache
-
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
@@ -24,7 +22,6 @@ def clean_for_share(html: str) -> str:
     return str(soup)
 
 
-@lru_cache(maxsize=32)
 def render_share_image(html: str) -> bytes:
     """Render an HTML string to a 1200x630 PNG and return the bytes."""
     with sync_playwright() as p:
